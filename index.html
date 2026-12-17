@@ -332,20 +332,32 @@
   </div>
 </section>
 
+
 <script>
   document.getElementById("problemForm")
     .addEventListener("submit", function(event) {
       event.preventDefault();
 
+      const language =
+        document.getElementById("language").value;
+
+      const category =
+        document.getElementById("category").value;
+
       const problem =
-        document.getElementById("problem").value;
+        document.getElementById("problem").value.trim();
 
-      document.getElementById("response").innerHTML =
-        "<strong>Thank you for sharing your problem.</strong><br>" +
-        "Humanity Link is preparing its AI Problem-Solving Engine. " +
-        "Your problem has been entered into this demonstration, " +
-        "but it has not been sent to an AI service.";
+      const response =
+        document.getElementById("response");
 
+      response.textContent =
+        "Thank you for using Humanity Link!\n\n" +
+        "Preferred language: " + language + "\n" +
+        "Problem category: " + category + "\n\n" +
+        "Your problem has been received by this demonstration interface.\n\n" +
+        "Our AI Problem-Solving Engine will be connected in a future development stage.";
+
+      response.style.whiteSpace = "pre-line";
     });
 </script>
 
