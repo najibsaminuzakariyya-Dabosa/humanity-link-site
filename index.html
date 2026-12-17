@@ -245,6 +245,71 @@
   </div>
 </section>
 
+<section class="section" id="problem-solver">
+  <h2>Let's Solve Your Problem Together</h2>
+
+  <p class="section-intro">
+    Everyone faces challenges. Tell us what
+    you need help with, and take the first
+    step towards a solution.
+  </p>
+
+  <div class="service" style="max-width:650px; margin:auto;">
+
+    <form id="problemForm">
+
+      <label for="problem">
+        <strong>Describe your problem</strong>
+      </label>
+
+      <textarea
+        id="problem"
+        placeholder="Tell us what you need help with..."
+        required
+        style="width:100%; min-height:130px;
+        padding:14px; margin-top:12px;
+        border:1px solid #ccd6e0;
+        border-radius:8px; font-size:16px;">
+      </textarea>
+
+      <button type="submit" class="button"
+        style="border:none; cursor:pointer;">
+        Start Solving
+      </button>
+
+    </form>
+
+    <div id="response"
+      style="margin-top:20px; color:#087e8b;">
+    </div>
+
+    <p style="font-size:12px; color:#64748b;
+      margin-top:15px;">
+      This is an early demonstration.
+      AI responses will be connected in a
+      future development stage.
+    </p>
+
+  </div>
+</section>
+
+<script>
+  document.getElementById("problemForm")
+    .addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      const problem =
+        document.getElementById("problem").value;
+
+      document.getElementById("response").innerHTML =
+        "<strong>Thank you for sharing your problem.</strong><br>" +
+        "Humanity Link is preparing its AI Problem-Solving Engine. " +
+        "Your problem has been entered into this demonstration, " +
+        "but it has not been sent to an AI service.";
+
+    });
+</script>
+
 <section class="section" id="contact">
   <h2>Our Vision</h2>
 
