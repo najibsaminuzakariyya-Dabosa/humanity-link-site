@@ -259,10 +259,49 @@
     <form id="problemForm">
 
       <label for="problem">
-        <strong>Describe your problem</strong>
-      </label>
+        
+<label for="language">
+  <strong>Choose your language</strong>
+</label>
+
+<select id="language"
+  style="width:100%; padding:12px; margin:10px 0 20px;
+  border:1px solid #ccd6e0; border-radius:8px;">
+  <option value="English">English</option>
+  <option value="Hausa">Hausa</option>
+</select>
+
+<label for="category">
+  <strong>Select your problem category</strong>
+</label>
+
+<select id="category"
+  required
+  style="width:100%; padding:12px; margin:10px 0 20px;
+  border:1px solid #ccd6e0; border-radius:8px;">
+  <option value="">Choose a category</option>
+  <option>Education</option>
+  <option>Employment and Careers</option>
+  <option>Business and Entrepreneurship</option>
+  <option>Finance</option>
+  <option>Technology</option>
+  <option>Health and Wellbeing</option>
+  <option>Personal Development</option>
+  <option>Other Challenges</option>
+</select>
+
+<strong>Describe your problem</strong>
+
 
       <textarea
+  id="problem"
+  placeholder="Tell us what you need help with..."
+  required
+  style="width:100%; min-height:130px;
+  padding:14px; margin-top:12px;
+  border:1px solid #ccd6e0;
+  border-radius:8px; font-size:16px;">
+</textarea>
         id="problem"
         placeholder="Tell us what you need help with..."
         required
