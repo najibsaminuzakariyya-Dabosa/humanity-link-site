@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | Humanity Link</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      background: #f3f6f9;
+      color: #243447;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 28px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      color: #116b50;
+      text-align: center;
+    }
+
+    .intro {
+      margin-bottom: 25px;
+      color: #657383;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      margin: 15px 0 7px;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccd5df;
+      border-radius: 7px;
+      font-size: 16px;
+      background: white;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 24px;
+      padding: 14px;
+      border: none;
+      border-radius: 7px;
+      background: #116b50;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #message {
+      margin-top: 18px;
+      line-height: 1.5;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .back {
+      display: block;
+      margin-top: 20px;
+      color: #116b50;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .small {
+      margin-top: 8px;
+      color: #657383;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+    <h1>Humanity Link</h1>
+
+    <p class="intro">
+      Join the World's Problem-Solving Network.
+      Connect with solutions, opportunities and people.
+    </p>
+
+    <form id="registerForm">
+
+      <label for="fullName">Full Name</label>
+      <input
+        type="text"
+        id="fullName"
+        autocomplete="name"
+        placeholder="Enter your full name"
+        required
+      >
+
+      <label for="email">Email Address</label>
+      <input
+        type="email"
+        id="email"
+        autocomplete="email"
+        placeholder="Enter your email"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        autocomplete="new-password"
+        minlength="8"
+        placeholder="At least 8 characters"
+        required
+      >
+
+      <label for="country">Country</label>
+      <select id="country" required>
+        <option value="">Loading countries...</option>
+      </select>
+
+      <label for="language">Preferred Language</label>
+      <select id="language" required>
+        <option value="">Loading languages...</option>
+      </select>
+
+      <label for="timezone">Time Zone</label>
+      <input
+        type="text"
+        id="timezone"
+        placeholder="Your time zone"
+        required
+      >
+      <p class="small">
+        Your device's time zone is suggested automatically.
+        You can edit it if necessary.
+      </p>
+
+      <button type="submit" id="registerButton" disabled>
+        Create Account
+      </button>
+
+      <p id="message" role="status" aria-live="polite"></p>
+    </form>
+
+    <a class="back" href="index.html">Back to Home</a>
+  </main>
+
+  <script type="module">
+    import { createClient }
+      from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    // Add your own Supabase project details here.
+    const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co/rest/v1/";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+
+    const message = document.getElementById("message");
+    const countrySelect = document.getElementById("country");
+    const languageSelect = document.getElementById("language");
+    const registerButton = document.getElementById("registerButton");
+    const form = document.getElementById("registerForm");
+
+    const configReady =
+      SUPABASE_URL.startsWith("https://") &&
+      SUPABASE_PUBLISHABLE_KEY.length > 20 &&
+      !SUPABASE_PUBLISHABLE_KEY.includes("PASTE_");
+
+    if (!configReady) {
+      message.textContent =
+        "Setup required: add your Supabase API URL and publishable key in this file.";
+    }
+
+    const supabase = configReady
+      ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+    // Detect the device's time zone.
+    document.getElementById("timezone").value =
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+
+    async function loadOptions() {
+      if (!supabase) return;
+
+      try {
+        const [countriesResult, languagesResult] = await Promise.all([
+          supabase
+            .from("countries")
+            .select("code, name")
+            .order("name"),
+
+          supabase
+            .from("languages")
+            .select("code, name, native_name")
+            .eq("is_active", true)
+            .order("display_order")
+        ]);
+
+        if (countriesResult.error) throw countriesResult.error;
+        if (languagesResult.error) throw languagesResult.error;
+
+        countrySelect.innerHTML =
+          '<option value="">Select your country</option>';
+
+        countriesResult.data.forEach(country => {
+          const option = document.createElement("option");
+          option.value = country.code;
+          option.textContent = country.name;
+          countrySelect.appendChild(option);
+        });
+
+        languageSelect.innerHTML =
+          '<option value="">Select your preferred language</option>';
+
+        languagesResult.data.forEach(language => {
+          const option = document.createElement("option");
+          option.value = language.code;
+          option.textContent = language.native_name
+            ? `${language.name} (${language.native_name})`
+            : language.name;
+          languageSelect.appendChild(option);
+        });
+
+        registerButton.disabled = false;
+        message.textContent = "";
+
+      } catch (error) {
+        message.textContent =
+          "Could not load registration options. Please check your connection and settings.";
+        console.error(error);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!supabase) return;
+
+      registerButton.disabled = true;
+      registerButton.textContent = "Creating account...";
+      message.textContent = "";
+
+      const displayName =
+        document.getElementById("fullName").value.trim();
+
+      const email =
+        document.getElementById("email").value.trim();
+
+      const password =
+        document.getElementById("password").value;
+
+      const countryCode = countrySelect.value;
+      const preferredLanguage = languageSelect.value;
+      const preferredTimezone =
+        document.getElementById("timezone").value.trim();
+
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              display_name: displayName,
+              country_code: countryCode,
+              preferred_language: preferredLanguage,
+              preferred_timezone: preferredTimezone
+            }
+          }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+          message.textContent =
+            "Your account has been created successfully!";
+        } else {
+          message.textContent =
+            "Registration received! Please check your email for the confirmation link before signing in.";
+        }
+
+        form.reset();
+
+        document.getElementById("timezone").value =
+          Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        registerButton.disabled = false;
+        registerButton.textContent = "Create Account";
+      }
+    });
+
+    loadOptions();
+  </script>
+
+</body>
+</html>
