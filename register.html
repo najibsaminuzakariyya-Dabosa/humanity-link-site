@@ -247,10 +247,10 @@
         message.textContent = "";
 
       } catch (error) {
-        message.textContent =
-          "Could not load registration options. Please check your connection and settings.";
-        console.error(error);
-      }
+  message.textContent =
+    "Loading error: " + error.message;
+  console.error(error);
+}
     }
 
     form.addEventListener("submit", async (event) => {
