@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Humanity Link</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .container {
+      background: white;
+      width: 100%;
+      max-width: 420px;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 5px 25px rgba(0,0,0,.08);
+    }
+    h1 { color: #126b50; text-align: center; }
+    p { text-align: center; color: #64748b; }
+    label { display: block; margin-top: 18px; font-weight: bold; }
+    input {
+      width: 100%;
+      padding: 13px;
+      margin-top: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 8px;
+      background: #126b50;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; }
+    .switch {
+      display: flex;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .switch button {
+      margin: 0;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .switch button.active {
+      background: #126b50;
+      color: white;
+    }
+    #message {
+      margin-top: 15px;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    a { color: #126b50; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Humanity Link</h1>
+    <p>Welcome back! Sign in to your account.</p>
+
+    <div class="switch">
+      <button type="button" id="emailTab" class="active"
+        onclick="chooseMethod('email')">Email</button>
+      <button type="button" id="phoneTab"
+        onclick="chooseMethod('phone')">Phone</button>
+    </div>
+
+    <form id="loginForm">
+      <label id="loginLabel" for="identity">Email Address</label>
+      <input id="identity" type="email"
+        placeholder="Enter your email address" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password"
+        placeholder="Enter your password" required>
+
+      <button type="submit" id="loginButton">Login</button>
+    </form>
+
+    <div id="message" role="status"></div>
+
+    <p>Don't have an account?
+      <a href="register.html">Register here</a>
+    </p>
+  </div>
+
+  <script>
+    // Use the SAME values from your register.html file.
+    const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+
+    const supabase = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    let loginMethod = "email";
+
+    function chooseMethod(method) {
+      loginMethod = method;
+
+      document.getElementById("emailTab").classList.toggle(
+        "active", method === "email"
+      );
+      document.getElementById("phoneTab").classList.toggle(
+        "active", method === "phone"
+      );
+
+      const input = document.getElementById("identity");
+      const label = document.getElementById("loginLabel");
+
+      if (method === "email") {
+        label.textContent = "Email Address";
+        input.type = "email";
+        input.placeholder = "Enter your email address";
+      } else {
+        label.textContent = "Phone Number";
+        input.type = "tel";
+        input.placeholder = "Example: +2348012345678";
+      }
+
+      input.value = "";
+    }
+
+    document.getElementById("loginForm").addEventListener(
+      "submit", async function(event) {
+        event.preventDefault();
+
+        const identity = document.getElementById("identity").value.trim();
+        const password = document.getElementById("password").value;
+        const message = document.getElementById("message");
+        const loginButton = document.getElementById("loginButton");
+
+        message.textContent = "Signing in...";
+        loginButton.disabled = true;
+
+        try {
+          const credentials = loginMethod === "email"
+            ? { email: identity, password: password }
+            : { phone: identity, password: password };
+
+          const { data, error } =
+            await supabase.auth.signInWithPassword(credentials);
+
+          if (error) throw error;
+
+          if (!data.session) {
+            throw new Error("Login session was not created.");
+          }
+
+          message.textContent = "Login successful! Opening your dashboard...";
+          window.location.href = "dashboard.html";
+
+        } catch (error) {
+          message.textContent = error.message;
+        } finally {
+          loginButton.disabled = false;
+        }
+      }
+    );
+  </script>
+</body>
+</html>
