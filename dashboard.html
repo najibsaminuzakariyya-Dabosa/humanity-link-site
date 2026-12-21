@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Humanity Link - Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f7fb;
+            color: #263445;
+        }
+
+        header {
+            background: #123b64;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 25px;
+        }
+
+        header p {
+            margin-top: 8px;
+            color: #d8e8f7;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 25px auto;
+            padding: 15px;
+        }
+
+        .welcome {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px #00000010;
+        }
+
+        .welcome h2 {
+            color: #123b64;
+            margin-bottom: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #00000010;
+        }
+
+        .card h3 {
+            color: #123b64;
+            margin-bottom: 10px;
+        }
+
+        .card p {
+            line-height: 1.6;
+            color: #64748b;
+        }
+
+        .card a {
+            display: inline-block;
+            margin-top: 15px;
+            color: #087cce;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .logout {
+            margin-top: 25px;
+            padding: 12px 22px;
+            background: #d94343;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #718096;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>HUMANITY LINK</h1>
+    <p>The World's Problem-Solving Network</p>
+</header>
+
+<div class="container">
+
+    <section class="welcome">
+        <h2>Welcome to Humanity Link!</h2>
+        <p>Connect with people, discover opportunities
+        and help solve problems around the world.</p>
+    </section>
+
+    <section class="grid">
+
+        <div class="card">
+            <h3>🌍 Global Problems</h3>
+            <p>Discover problems and challenges
+            that need solutions.</p>
+            <a href="#">Explore Problems →</a>
+        </div>
+
+        <div class="card">
+            <h3>👤 My Profile</h3>
+            <p>View and manage your personal
+            information.</p>
+            <a href="#">Manage Profile →</a>
+        </div>
+
+        <div class="card">
+            <h3>🤝 Organizations</h3>
+            <p>Connect with organizations
+            working to improve humanity.</p>
+            <a href="#">Explore Organizations →</a>
+        </div>
+
+        <div class="card">
+            <h3>💡 Opportunities</h3>
+            <p>Discover opportunities to learn,
+            contribute and grow.</p>
+            <a href="#">Explore Opportunities →</a>
+        </div>
+
+    </section>
+
+    <button class="logout" onclick="logout()">Logout</button>
+
+</div>
+
+<footer>
+    © 2026 Humanity Link. Connecting Humanity to Solutions.
+</footer>
+
+<script>
+    function logout() {
+        window.location.href = "login.html";
+    }
+</script>
+
+</body>
+</html>
