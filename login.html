@@ -108,119 +108,84 @@
   </div>
 
   <script>
-    // Use the SAME values from your register.html file.
-    const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+    // Supabase connection
+// KEEP your existing actual project URL and public key here.
+const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
+const SUPABASE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
 
-    const supabase = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-    let loginMethod = "email";
+let loginMethod = "email";
 
-    function chooseMethod(method) {
-      loginMethod = method;
+function chooseMethod(method) {
+  loginMethod = method;
 
-      document.getElementById("emailTab").classList.toggle(
-        "active", method === "email"
-      );
-      document.getElementById("phoneTab").classList.toggle(
-        "active", method === "phone"
-      );
+  document.getElementById("emailTab").classList.toggle(
+    "active", method === "email"
+  );
 
-      const input = document.getElementById("identity");
-      const label = document.getElementById("loginLabel");
+  document.getElementById("phoneTab").classList.toggle(
+    "active", method === "phone"
+  );
 
-      if (method === "email") {
-        label.textContent = "Email Address";
-        input.type = "email";
-        input.placeholder = "Enter your email address";
-      } else {
-        label.textContent = "Phone Number";
-        input.type = "tel";
-        input.placeholder = "Example: +2348012345678";
-      }
+  const input = document.getElementById("identity");
+  const label = document.getElementById("loginLabel");
 
-      input.value = "";
-    }
+  if (method === "email") {
+    label.textContent = "Email Address";
+    input.type = "email";
+    input.placeholder = "Enter your email address";
+  } else {
+    label.textContent = "Phone Number";
+    input.type = "tel";
+    input.placeholder = "Example: +2348012345678";
+  }
 
-    document.getElementById("loginForm").addEventListener(
-      "submit", async function(event) {
-        event.preventDefault();
+  input.value = "";
+}
 
-        const identity = document.getElementById("identity").value.trim();
-        const password = document.getElementById("password").value;
-        const message = document.getElementById("message");
-        const loginButton = document.getElementById("loginButton");
-
-        message.textContent = "Signing in...";
-        loginButton.disabled = true;
-
-        try {
-          const credentials = loginMethod === "email"
-            ? { email: identity, password: password }
-            : { phone: identity, password: password };
-
-          const { data, error } =
-            await supabase.auth.signInWithPassword(credentials);
-
-          if (error) throw error;
-
-          if (!data.session) {
-            throw new Error("Login session was not created.");
-          }
-
-          message.textContent = "Login successful! Opening your dashboard...";
-          window.location.href = "dashboard.html";
-
-        } catch (error) {
-          message.textContent = error.message;
-        } finally {
-          loginButton.disabled = false;
-        }
-      }
-    );
-document.getElementById("forgotPasswordLink")
-  .addEventListener("click", async function(event) {
-
+// Login
+document.getElementById("loginForm").addEventListener(
+  "submit", async function(event) {
     event.preventDefault();
 
     const identity = document.getElementById("identity").value.trim();
+    const password = document.getElementById("password").value;
     const message = document.getElementById("message");
+    const loginButton = document.getElementById("loginButton");
 
-    if (loginMethod !== "email") {
-      message.textContent =
-        "Password recovery by phone will be available through SMS OTP.";
-      return;
-    }
-
-    if (!identity) {
-      message.textContent = "Please enter your registered email address.";
-      return;
-    }
-
-    message.textContent = "Sending password recovery email...";
+    message.textContent = "Signing in...";
+    loginButton.disabled = true;
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        identity,
-        {
-          redirectTo:
-            "https://najibsaminuzakariyya-dabosa.github.io/humanity-link-site/update-password.html"
-        }
-      );
+      const credentials = loginMethod === "email"
+        ? { email: identity, password: password }
+        : { phone: identity, password: password };
+
+      const { data, error } =
+        await supabase.auth.signInWithPassword(credentials);
 
       if (error) throw error;
 
-      message.textContent =
-        "If this email is registered, a password recovery link will be sent.";
+      if (!data.session) {
+        throw new Error("Login session was not created.");
+      }
+
+      message.textContent = "Login successful! Opening your dashboard...";
+      window.location.href = "dashboard.html";
 
     } catch (error) {
       message.textContent = error.message;
+    } finally {
+      loginButton.disabled = false;
     }
-  });
+  }
+);
 
+// Forgot Password
 document.getElementById("forgotPasswordLink")
   .addEventListener("click", async function(event) {
 
@@ -258,9 +223,10 @@ document.getElementById("forgotPasswordLink")
         "If this email is registered, a recovery link will be sent.";
 
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent =
+        "Unable to send recovery email: " + error.message;
     }
   });
- </script>
+</script>
 </body>
 </html>
