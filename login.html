@@ -220,6 +220,47 @@ document.getElementById("forgotPasswordLink")
       message.textContent = error.message;
     }
   });
-  </script>
+
+document.getElementById("forgotPasswordLink")
+  .addEventListener("click", async function(event) {
+
+    event.preventDefault();
+
+    const identity = document.getElementById("identity").value.trim();
+    const message = document.getElementById("message");
+
+    if (loginMethod !== "email") {
+      message.textContent =
+        "Phone password recovery through SMS OTP is coming soon.";
+      return;
+    }
+
+    if (!identity) {
+      message.textContent =
+        "Please enter your registered email address.";
+      return;
+    }
+
+    message.textContent = "Sending recovery email...";
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        identity,
+        {
+          redirectTo:
+            "https://najibsaminuzakariyya-dabosa.github.io/humanity-link-site/update-password.html"
+        }
+      );
+
+      if (error) throw error;
+
+      message.textContent =
+        "If this email is registered, a recovery link will be sent.";
+
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  });
+ </script>
 </body>
 </html>
