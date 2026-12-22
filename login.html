@@ -95,7 +95,11 @@
 
       <button type="submit" id="loginButton">Login</button>
     </form>
-
+<p style="text-align:right;">
+  <a href="#" id="forgotPasswordLink">
+    Forgot Password?
+  </a>
+</p>
     <div id="message" role="status"></div>
 
     <p>Don't have an account?
@@ -177,6 +181,45 @@
         }
       }
     );
+document.getElementById("forgotPasswordLink")
+  .addEventListener("click", async function(event) {
+
+    event.preventDefault();
+
+    const identity = document.getElementById("identity").value.trim();
+    const message = document.getElementById("message");
+
+    if (loginMethod !== "email") {
+      message.textContent =
+        "Password recovery by phone will be available through SMS OTP.";
+      return;
+    }
+
+    if (!identity) {
+      message.textContent = "Please enter your registered email address.";
+      return;
+    }
+
+    message.textContent = "Sending password recovery email...";
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        identity,
+        {
+          redirectTo:
+            "https://najibsaminuzakariyya-dabosa.github.io/humanity-link-site/update-password.html"
+        }
+      );
+
+      if (error) throw error;
+
+      message.textContent =
+        "If this email is registered, a password recovery link will be sent.";
+
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  });
   </script>
 </body>
 </html>
