@@ -164,7 +164,7 @@ document.getElementById("loginForm").addEventListener(
         : { phone: identity, password: password };
 
       const { data, error } =
-        await supabase.auth.signInWithPassword(credentials);
+        await humanityLinkClient.auth.signInWithPassword(credentials);
 
       if (error) throw error;
 
@@ -207,7 +207,7 @@ document.getElementById("forgotPasswordLink")
     message.textContent = "Sending recovery email...";
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(
+      const { error } = await humanityLinkClient.auth.resetPasswordForEmail(
         identity,
         {
           redirectTo:
