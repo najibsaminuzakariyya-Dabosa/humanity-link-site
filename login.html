@@ -111,7 +111,7 @@
 // KEEP your existing actual project URL and public key here.
 const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
 const SUPABASE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
-const supabase = window.supabase.createClient(
+window.humanityLinkClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
