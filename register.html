@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -58,7 +57,7 @@
 
     button {
       width: 100%;
-      margin-top: 24px;
+      margin-top: 18px;
       padding: 14px;
       border: none;
       border-radius: 7px;
@@ -72,6 +71,23 @@
     button:disabled {
       opacity: 0.6;
       cursor: not-allowed;
+    }
+
+    .method-switch {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .method-switch button {
+      margin-top: 0;
+      background: #e7edf0;
+      color: #243447;
+    }
+
+    .method-switch button.active {
+      background: #116b50;
+      color: white;
     }
 
     #message {
@@ -94,6 +110,10 @@
       color: #657383;
       font-size: 13px;
     }
+
+    [hidden] {
+      display: none !important;
+    }
   </style>
 </head>
 
@@ -107,6 +127,16 @@
       Connect with solutions, opportunities and people.
     </p>
 
+    <div class="method-switch">
+      <button type="button" id="emailTab" class="active">
+        Email
+      </button>
+
+      <button type="button" id="phoneTab">
+        Phone
+      </button>
+    </div>
+
     <form id="registerForm">
 
       <label for="fullName">Full Name</label>
@@ -118,14 +148,30 @@
         required
       >
 
-      <label for="email">Email Address</label>
-      <input
-        type="email"
-        id="email"
-        autocomplete="email"
-        placeholder="Enter your email"
-        required
-      >
+      <div id="emailSection">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          autocomplete="email"
+          placeholder="Enter your email"
+          required
+        >
+      </div>
+
+      <div id="phoneSection" hidden>
+        <label for="phone">Phone Number</label>
+        <input
+          type="tel"
+          id="phone"
+          autocomplete="tel"
+          placeholder="+2348012345678"
+          disabled
+        >
+        <p class="small">
+          Enter your number in international format, including the country code.
+        </p>
+      </div>
 
       <label for="password">Password</label>
       <input
@@ -154,10 +200,28 @@
         placeholder="Your time zone"
         required
       >
+
       <p class="small">
         Your device's time zone is suggested automatically.
         You can edit it if necessary.
       </p>
+
+      <div id="otpSection" hidden>
+        <label for="otp">SMS Verification Code</label>
+        <input
+          type="text"
+          id="otp"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          placeholder="Enter your 6-digit code"
+          disabled
+        >
+        <p class="small">
+          Enter the six-digit code sent to your phone.
+        </p>
+      </div>
 
       <button type="submit" id="registerButton" disabled>
         Create Account
@@ -173,7 +237,7 @@
     import { createClient }
       from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-    // Add your own Supabase project details here.
+    // Keep your existing Supabase project details here.
     const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
 
@@ -183,35 +247,72 @@
     const registerButton = document.getElementById("registerButton");
     const form = document.getElementById("registerForm");
 
-    const configReady =
-      SUPABASE_URL.startsWith("https://") &&
-      SUPABASE_PUBLISHABLE_KEY.length > 20 &&
-      !SUPABASE_PUBLISHABLE_KEY.includes("PASTE_");
+    const emailTab = document.getElementById("emailTab");
+    const phoneTab = document.getElementById("phoneTab");
 
-    if (!configReady) {
-      message.textContent =
-        "Setup required: add your Supabase API URL and publishable key in this file.";
-    }
+    const emailSection = document.getElementById("emailSection");
+    const phoneSection = document.getElementById("phoneSection");
 
-    const supabase = configReady
-      ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-      : null;
+    const emailInput = document.getElementById("email");
+    const phoneInput = document.getElementById("phone");
+    const otpInput = document.getElementById("otp");
+    const otpSection = document.getElementById("otpSection");
+
+    let registrationMethod = "email";
+    let waitingForOTP = false;
+
+    const humanityLinkClient = createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
 
     // Detect the device's time zone.
     document.getElementById("timezone").value =
       Intl.DateTimeFormat().resolvedOptions().timeZone || "";
 
-    async function loadOptions() {
-      if (!supabase) return;
+    function chooseMethod(method) {
+      if (waitingForOTP) {
+        message.textContent =
+          "Please complete your phone verification first.";
+        return;
+      }
 
+      registrationMethod = method;
+
+      const usingEmail = method === "email";
+
+      emailSection.hidden = !usingEmail;
+      phoneSection.hidden = usingEmail;
+
+      emailInput.required = usingEmail;
+      emailInput.disabled = !usingEmail;
+
+      phoneInput.required = !usingEmail;
+      phoneInput.disabled = usingEmail;
+
+      emailTab.classList.toggle("active", usingEmail);
+      phoneTab.classList.toggle("active", !usingEmail);
+
+      message.textContent = "";
+    }
+
+    emailTab.addEventListener("click", () => {
+      chooseMethod("email");
+    });
+
+    phoneTab.addEventListener("click", () => {
+      chooseMethod("phone");
+    });
+
+    async function loadOptions() {
       try {
         const [countriesResult, languagesResult] = await Promise.all([
-          supabase
+          humanityLinkClient
             .from("countries")
             .select("code, name")
             .order("name"),
 
-          supabase
+          humanityLinkClient
             .from("languages")
             .select("code, name, native_name")
             .eq("is_active", true)
@@ -247,69 +348,154 @@
         message.textContent = "";
 
       } catch (error) {
-  message.textContent =
-    "Loading error: " + error.message;
-  console.error(error);
-}
+        message.textContent = "Loading error: " + error.message;
+        console.error(error);
+      }
     }
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      if (!supabase) return;
-
       registerButton.disabled = true;
-      registerButton.textContent = "Creating account...";
       message.textContent = "";
 
       const displayName =
         document.getElementById("fullName").value.trim();
-
-      const email =
-        document.getElementById("email").value.trim();
 
       const password =
         document.getElementById("password").value;
 
       const countryCode = countrySelect.value;
       const preferredLanguage = languageSelect.value;
+
       const preferredTimezone =
         document.getElementById("timezone").value.trim();
 
+      const profileData = {
+        display_name: displayName,
+        country_code: countryCode,
+        preferred_language: preferredLanguage,
+        preferred_timezone: preferredTimezone
+      };
+
       try {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              display_name: displayName,
-              country_code: countryCode,
-              preferred_language: preferredLanguage,
-              preferred_timezone: preferredTimezone
-            }
+        if (registrationMethod === "email") {
+          registerButton.textContent = "Creating account...";
+
+          const email = emailInput.value.trim();
+
+          const { data, error } =
+            await humanityLinkClient.auth.signUp({
+              email,
+              password,
+              options: {
+                data: profileData
+              }
+            });
+
+          if (error) throw error;
+
+          if (data.session) {
+            message.textContent =
+              "Your account has been created successfully!";
+          } else {
+            message.textContent =
+              "Registration received! Please check your email for the confirmation link before signing in.";
           }
-        });
 
-        if (error) throw error;
+          form.reset();
 
-        if (data.session) {
-          message.textContent =
-            "Your account has been created successfully!";
+          document.getElementById("timezone").value =
+            Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+
         } else {
-          message.textContent =
-            "Registration received! Please check your email for the confirmation link before signing in.";
+
+          const phone = phoneInput.value.trim();
+
+          if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+            throw new Error(
+              "Enter a valid international phone number, for example +2348012345678."
+            );
+          }
+
+          if (!waitingForOTP) {
+            registerButton.textContent = "Sending verification code...";
+
+            const { error } =
+              await humanityLinkClient.auth.signUp({
+                phone,
+                password,
+                options: {
+                  data: profileData
+                }
+              });
+
+            if (error) throw error;
+
+            waitingForOTP = true;
+
+            otpSection.hidden = false;
+            otpInput.disabled = false;
+            otpInput.required = true;
+
+            phoneInput.readOnly = true;
+            emailTab.disabled = true;
+            phoneTab.disabled = true;
+
+            registerButton.textContent = "Verify & Create Account";
+
+            message.textContent =
+              "Your registration has started. Enter the six-digit verification code. For the configured test number, use the test OTP you saved in Supabase.";
+
+            otpInput.focus();
+
+          } else {
+            registerButton.textContent = "Verifying code...";
+
+            const token = otpInput.value.trim();
+
+            if (!/^\d{6}$/.test(token)) {
+              throw new Error(
+                "Please enter the six-digit verification code."
+              );
+            }
+
+            const phone = phoneInput.value.trim();
+
+            const { data, error } =
+              await humanityLinkClient.auth.verifyOtp({
+                phone,
+                token,
+                type: "sms"
+              });
+
+            if (error) throw error;
+
+            if (!data.session) {
+              throw new Error(
+                "Verification completed, but no login session was returned. Please try signing in."
+              );
+            }
+
+            message.textContent =
+              "Phone number verified! Your Humanity Link account is ready.";
+
+            window.location.href = "dashboard.html";
+          }
         }
-
-        form.reset();
-
-        document.getElementById("timezone").value =
-          Intl.DateTimeFormat().resolvedOptions().timeZone || "";
 
       } catch (error) {
         message.textContent = error.message;
+        console.error(error);
+
       } finally {
         registerButton.disabled = false;
-        registerButton.textContent = "Create Account";
+
+        if (registrationMethod === "phone" && waitingForOTP) {
+          registerButton.textContent = "Verify & Create Account";
+        } else {
+          registerButton.textContent = "Create Account";
+        }
       }
     });
 
