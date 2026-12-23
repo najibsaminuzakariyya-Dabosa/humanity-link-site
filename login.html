@@ -107,8 +107,14 @@
     </p>
   </div>
 <script>
+window.addEventListener("error", function(event) {
+  alert("ERROR: " + event.message +
+        " | Line: " + event.lineno);
+});
+
 alert("Humanity Link JavaScript is working!");
 </script>
+
   <script>
 alert("JavaScript is working!");
 alert(typeof window.supabase);
