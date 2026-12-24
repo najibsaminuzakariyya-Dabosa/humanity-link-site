@@ -385,13 +385,15 @@
           const email = emailInput.value.trim();
 
           const { data, error } =
-            await humanityLinkClient.auth.signUp({
-              email,
-              password,
-              options: {
-                data: profileData
-              }
-            });
+  await humanityLinkClient.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo:
+        "https://najibsaminuzakariyya-dabosa.github.io/humanity-link-site/login.html",
+      data: profileData
+    }
+  });
 
           if (error) throw error;
 
