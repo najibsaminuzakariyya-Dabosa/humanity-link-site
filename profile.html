@@ -194,7 +194,7 @@
       const { data: profile, error: profileError } =
         await humanityLinkClient
           .from("profiles")
-          .select("display_name, country_code, preferred_language, preferred_timezone")
+          .select("username, display_name, country_code, preferred_language, preferred_timezone")
           .eq("user_id", currentUser.id)
           .maybeSingle();
 
