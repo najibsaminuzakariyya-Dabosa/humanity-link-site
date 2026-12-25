@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Profile | Humanity Link</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,6 +14,7 @@
       padding: 20px;
       color: #263238;
     }
+
     .container {
       max-width: 600px;
       margin: 30px auto;
@@ -20,20 +22,25 @@
       padding: 24px;
       border-radius: 12px;
     }
+
     h2 { color: #147d55; }
+
     label {
       display: block;
       margin-top: 18px;
       font-weight: bold;
     }
-    input {
+
+    input, select {
       width: 100%;
       box-sizing: border-box;
       padding: 12px;
       margin-top: 7px;
       border: 1px solid #ccc;
       border-radius: 6px;
+      background: white;
     }
+
     button {
       margin-top: 22px;
       padding: 12px 20px;
@@ -41,30 +48,201 @@
       color: white;
       border: 0;
       border-radius: 6px;
+      cursor: pointer;
     }
+
     a { color: #147d55; }
+
+    #message {
+      margin-top: 15px;
+      font-weight: bold;
+    }
   </style>
 </head>
+
 <body>
   <div class="container">
     <h2>My Humanity Link Profile</h2>
     <p>Manage your personal information.</p>
 
-    <label>Display Name</label>
-    <input type="text" placeholder="Your display name">
+    <form id="profileForm">
+      <label for="displayName">Display Name</label>
+      <input id="displayName" type="text"
+        placeholder="Your display name" required>
 
-    <label>Country</label>
-    <input type="text" placeholder="Your country">
+      <label for="country">Country</label>
+      <select id="country">
+        <option value="">Loading countries...</option>
+      </select>
 
-    <label>Preferred Language</label>
-    <input type="text" placeholder="Your preferred language">
+      <label for="language">Preferred Language</label>
+      <select id="language">
+        <option value="">Loading languages...</option>
+      </select>
 
-    <label>Time Zone</label>
-    <input type="text" placeholder="Your time zone">
+      <label for="timezone">Time Zone</label>
+      <input id="timezone" type="text"
+        placeholder="Your time zone">
 
-    <button type="button">Save Profile</button>
+      <button id="saveButton" type="submit">
+        Save Profile
+      </button>
+    </form>
 
-    <p><a href="dashboard.html">← Back to Dashboard</a></p>
+    <p id="message"></p>
+
+    <p>
+      <a href="dashboard.html">← Back to Dashboard</a>
+    </p>
   </div>
+
+  <script type="module">
+    import { createClient } from
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    // Copy the same values from register.html.
+    const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY =
+      "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+
+    const humanityLinkClient = createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const form = document.getElementById("profileForm");
+    const message = document.getElementById("message");
+    const saveButton = document.getElementById("saveButton");
+
+    const displayName = document.getElementById("displayName");
+    const country = document.getElementById("country");
+    const language = document.getElementById("language");
+    const timezone = document.getElementById("timezone");
+
+    let currentUser = null;
+
+    function showMessage(text, isError = false) {
+      message.textContent = text;
+      message.style.color = isError ? "#b00020" : "#147d55";
+    }
+
+    async function loadProfile() {
+      showMessage("Loading your profile...");
+
+      const { data: userData, error: userError } =
+        await humanityLinkClient.auth.getUser();
+
+      if (userError || !userData.user) {
+        showMessage("Please log in again.", true);
+        return;
+      }
+
+      currentUser = userData.user;
+
+      const { data: countries, error: countriesError } =
+        await humanityLinkClient
+          .from("countries")
+          .select("code, name")
+          .order("name");
+
+      if (countriesError) {
+        showMessage("Could not load countries.", true);
+        return;
+      }
+
+      country.innerHTML = '<option value="">Select country</option>';
+
+      countries.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.code;
+        option.textContent = item.name;
+        country.appendChild(option);
+      });
+
+      const { data: languages, error: languagesError } =
+        await humanityLinkClient
+          .from("languages")
+          .select("code, name")
+          .order("name");
+
+      if (languagesError) {
+        showMessage("Could not load languages.", true);
+        return;
+      }
+
+      language.innerHTML =
+        '<option value="">Select language</option>';
+
+      languages.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.code;
+        option.textContent = item.name;
+        language.appendChild(option);
+      });
+
+      const { data: profile, error: profileError } =
+        await humanityLinkClient
+          .from("profiles")
+          .select("display_name, country_code, preferred_language, preferred_timezone")
+          .eq("user_id", currentUser.id)
+          .maybeSingle();
+
+      if (profileError) {
+        showMessage("Could not load your profile.", true);
+        return;
+      }
+
+      if (profile) {
+        displayName.value = profile.display_name || "";
+        country.value = profile.country_code || "";
+        language.value = profile.preferred_language || "";
+        timezone.value = profile.preferred_timezone || "";
+      } else {
+        timezone.value =
+          Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      }
+
+      showMessage("Your profile is ready.");
+    }
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      if (!currentUser) {
+        showMessage("Please log in again.", true);
+        return;
+      }
+
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving...";
+
+      const profileData = {
+        user_id: currentUser.id,
+        display_name: displayName.value.trim(),
+        country_code: country.value || null,
+        preferred_language: language.value || null,
+        preferred_timezone: timezone.value.trim() || null
+      };
+
+      const { error } = await humanityLinkClient
+        .from("profiles")
+        .upsert(profileData, { onConflict: "user_id" });
+
+      saveButton.disabled = false;
+      saveButton.textContent = "Save Profile";
+
+      if (error) {
+        showMessage("Could not save profile: " + error.message, true);
+        return;
+      }
+
+      showMessage("Your profile has been saved successfully!");
+    });
+
+    loadProfile().catch(error => {
+      showMessage("Something went wrong. Please try again.", true);
+    });
+  </script>
 </body>
 </html>
+
