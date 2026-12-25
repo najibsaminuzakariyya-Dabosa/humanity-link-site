@@ -246,9 +246,13 @@
       saveButton.textContent = "Save Profile";
 
       if (error) {
-        showMessage("Could not save profile: " + error.message, true);
-        return;
-      }
+  if (error.code === "23505") {
+    showMessage("This username is already taken. Please choose another one.", true);
+  } else {
+    showMessage("Could not save profile: " + error.message, true);
+  }
+  return;
+}
 
       showMessage("Your profile has been saved successfully!");
     });
