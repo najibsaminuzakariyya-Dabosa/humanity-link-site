@@ -231,6 +231,7 @@
 
       const profileData = {
         user_id: currentUser.id,
+        username: username.value.trim().toLowerCase(),
         display_name: displayName.value.trim(),
         country_code: country.value || null,
         preferred_language: language.value || null,
