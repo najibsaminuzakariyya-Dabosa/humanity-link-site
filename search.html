@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find People | Humanity Link</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+
+    .container {
+      max-width: 550px;
+      margin: 35px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      color: #174a35;
+      text-align: center;
+    }
+
+    p {
+      text-align: center;
+      color: #666;
+    }
+
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 16px;
+      margin: 15px 0 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #174a35;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+    }
+
+    .result {
+      border: 1px solid #eee;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 8px;
+    }
+
+    .result strong {
+      color: #174a35;
+    }
+
+    #message {
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    a {
+      color: #174a35;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Find People</h1>
+
+  <p>Discover people on the Humanity Link network.</p>
+
+  <form id="searchForm">
+    <input
+      type="text"
+      id="searchInput"
+      placeholder="Enter a username or display name"
+      minlength="3"
+      maxlength="50"
+      required
+    >
+
+    <button type="submit" id="searchButton">
+      Search
+    </button>
+  </form>
+
+  <div id="message" role="status"></div>
+
+  <div id="results"></div>
+
+  <p>
+    <a href="dashboard.html">Back to Dashboard</a>
+  </p>
+
+</div>
+
+<script type="module">
+
+import { createClient }
+from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// Use the same credentials as your profile.html.
+const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+
+const humanityLinkClient = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const form = document.getElementById("searchForm");
+const searchInput = document.getElementById("searchInput");
+const searchButton = document.getElementById("searchButton");
+const message = document.getElementById("message");
+const results = document.getElementById("results");
+
+// Check whether the user is logged in.
+const { data: { user }, error: authError } =
+  await humanityLinkClient.auth.getUser();
+
+if (authError || !user) {
+  window.location.href = "login.html";
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const query = searchInput.value.trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+
+  results.replaceChildren();
+  message.textContent = "";
+
+  if (query.length < 3) {
+    message.textContent = "Please enter at least 3 characters.";
+    return;
+  }
+
+  searchButton.disabled = true;
+  searchButton.textContent = "Searching...";
+
+  const { data, error } = await humanityLinkClient.rpc(
+    "search_public_profiles",
+    { p_query: query }
+  );
+
+  searchButton.disabled = false;
+  searchButton.textContent = "Search";
+
+  if (error) {
+    message.textContent = "Search failed: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    message.textContent = "No matching users found.";
+    return;
+  }
+
+  message.textContent = data.length + " matching user(s) found.";
+
+  data.forEach((person) => {
+    const card = document.createElement("div");
+    card.className = "result";
+
+    const name = document.createElement("strong");
+    name.textContent = person.display_name || "Humanity Link User";
+
+    const username = document.createElement("p");
+    username.textContent = "@" + person.username;
+
+    card.appendChild(name);
+    card.appendChild(username);
+    results.appendChild(card);
+  });
+});
+
+</script>
+
+</body>
+</html>
