@@ -181,25 +181,28 @@ form.addEventListener("submit", async (event) => {
   message.textContent = data.length + " matching user(s) found.";
 
   data.forEach((person) => {
-    const card = document.createElement("div");
-    card.className = "result";
+  const card = document.createElement("div");
+  card.className = "result";
 
-const profileLink = document.createElement("a");
-profileLink.href = "view-profile.html?id=" + encodeURIComponent(person.user_id);
-profileLink.style.textDecoration = "none";
-profileLink.style.color = "inherit";
+  const profileLink = document.createElement("a");
+  profileLink.href =
+    "view-profile.html?id=" + encodeURIComponent(person.user_id);
 
-const name = document.createElement("strong");
-name.textContent = person.display_name || "Humanity Link User";
+  profileLink.style.textDecoration = "none";
+  profileLink.style.color = "inherit";
 
-const username = document.createElement("p");
-username.textContent = "@" + person.username;
+  const name = document.createElement("strong");
+  name.textContent = person.display_name || "Humanity Link User";
 
-profileLink.appendChild(name);
-profileLink.appendChild(username);
+  const username = document.createElement("p");
+  username.textContent = "@" + person.username;
 
-card.appendChild(profileLink);
-results.appendChild(card);
+  profileLink.appendChild(name);
+  profileLink.appendChild(username);
+
+  card.appendChild(profileLink);
+  results.appendChild(card);
+});
 
 </script>
 
