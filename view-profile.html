@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Profile | Humanity Link</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+
+    .container {
+      max-width: 550px;
+      margin: 35px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    h1 {
+      color: #174a35;
+    }
+
+    .username {
+      color: #174a35;
+      font-size: 18px;
+      margin-top: 8px;
+    }
+
+    #message {
+      color: #666;
+      margin: 20px 0;
+    }
+
+    a {
+      color: #174a35;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Humanity Link</h1>
+
+  <div id="message">Loading profile...</div>
+
+  <div id="profile" hidden>
+    <h2 id="displayName"></h2>
+    <div class="username" id="username"></div>
+  </div>
+
+  <p>
+    <a href="search.html">Back to Search</a>
+  </p>
+
+  <p>
+    <a href="dashboard.html">Back to Dashboard</a>
+  </p>
+</div>
+
+<script type="module">
+
+import { createClient }
+from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+
+const humanityLinkClient = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const message = document.getElementById("message");
+const profile = document.getElementById("profile");
+const displayName = document.getElementById("displayName");
+const username = document.getElementById("username");
+
+async function loadPublicProfile() {
+
+  const { data: { user }, error: authError } =
+    await humanityLinkClient.auth.getUser();
+
+  if (authError || !user) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const userId = params.get("id");
+
+  if (!userId) {
+    message.textContent = "No user profile was selected.";
+    return;
+  }
+
+  const { data, error } = await humanityLinkClient.rpc(
+    "get_public_profile",
+    { p_user_id: userId }
+  );
+
+  if (error) {
+    message.textContent = "Could not load profile: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    message.textContent = "This public profile could not be found.";
+    return;
+  }
+
+  const person = data[0];
+
+  displayName.textContent =
+    person.display_name || "Humanity Link User";
+
+  username.textContent = "@" + person.username;
+
+  message.textContent = "";
+  profile.hidden = false;
+}
+
+loadPublicProfile();
+
+</script>
+
+</body>
+</html>
