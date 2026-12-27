@@ -184,17 +184,22 @@ form.addEventListener("submit", async (event) => {
     const card = document.createElement("div");
     card.className = "result";
 
-    const name = document.createElement("strong");
-    name.textContent = person.display_name || "Humanity Link User";
+const profileLink = document.createElement("a");
+profileLink.href = "view-profile.html?id=" + encodeURIComponent(person.user_id);
+profileLink.style.textDecoration = "none";
+profileLink.style.color = "inherit";
 
-    const username = document.createElement("p");
-    username.textContent = "@" + person.username;
+const name = document.createElement("strong");
+name.textContent = person.display_name || "Humanity Link User";
 
-    card.appendChild(name);
-    card.appendChild(username);
-    results.appendChild(card);
-  });
-});
+const username = document.createElement("p");
+username.textContent = "@" + person.username;
+
+profileLink.appendChild(name);
+profileLink.appendChild(username);
+
+card.appendChild(profileLink);
+results.appendChild(card);
 
 </script>
 
