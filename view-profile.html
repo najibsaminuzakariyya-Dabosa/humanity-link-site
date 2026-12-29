@@ -85,6 +85,7 @@ const message = document.getElementById("message");
 const profile = document.getElementById("profile");
 const displayName = document.getElementById("displayName");
 const username = document.getElementById("username");
+const bio = document.getElementById("bio");
 
 async function loadPublicProfile() {
 
@@ -125,6 +126,7 @@ async function loadPublicProfile() {
     person.display_name || "Humanity Link User";
 
   username.textContent = "@" + person.username;
+  bio.textContent = person.bio || "";
 
   message.textContent = "";
   profile.hidden = false;
