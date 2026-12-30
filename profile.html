@@ -240,6 +240,37 @@ bio.value = profile.bio || "";
       saveButton.disabled = true;
       saveButton.textContent = "Saving...";
 
+            const selectedAvatar = avatar.files[0];
+      let avatarPath = null;
+
+      if (selectedAvatar) {
+        if (selectedAvatar.size > 5 * 1024 * 1024) {
+          showMessage("Photo must not exceed 5 MB.", true);
+          return;
+        }
+
+        const extension = selectedAvatar.type === "image/png"
+          ? "png"
+          : selectedAvatar.type === "image/webp"
+          ? "webp"
+          : "jpg";
+
+        avatarPath = currentUser.id + "/avatar." + extension;
+
+        const { error: uploadError } = await humanityLinkClient
+          .storage
+          .from("profile-photos")
+          .upload(avatarPath, selectedAvatar, {
+            upsert: true,
+            contentType: selectedAvatar.type
+          });
+
+        if (uploadError) {
+          showMessage("Photo upload failed: " + uploadError.message, true);
+          return;
+        }
+      }
+
       const profileData = {
         user_id: currentUser.id,
         username: username.value.trim().toLowerCase(),
@@ -250,6 +281,10 @@ bio.value = profile.bio || "";
         preferred_timezone: timezone.value.trim() || null
       };
 
+      if (avatarPath) {
+        profileData.avatar_url = avatarPath;
+      }
+
       const { error } = await humanityLinkClient
         .from("profiles")
         .upsert(profileData, { onConflict: "user_id" });
@@ -258,13 +293,15 @@ bio.value = profile.bio || "";
       saveButton.textContent = "Save Profile";
 
       if (error) {
-  if (error.code === "23505") {
-    showMessage("This username is already taken. Please choose another one.", true);
-  } else {
-    showMessage("Could not save profile: " + error.message, true);
-  }
-  return;
-}
+        if (error.code === "23505") {
+          showMessage("This username is already taken. Please choose another one.", true);
+        } else {
+          showMessage("Could not save profile: " + error.message, true);
+        }
+saveButton.disabled = false;
+saveButton.textContent = "Save Profile";
+        return;
+      }
 
       showMessage("Your profile has been saved successfully!");
     });
