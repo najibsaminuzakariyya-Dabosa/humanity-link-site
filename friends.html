@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Friends | Humanity Link</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+    main {
+      max-width: 650px;
+      margin: auto;
+    }
+    h1 { color: #176b50; }
+    section {
+      background: white;
+      padding: 16px;
+      margin: 16px 0;
+      border-radius: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin: 8px 0;
+    }
+    button {
+      padding: 9px 13px;
+      margin: 5px 5px 5px 0;
+      border: 0;
+      border-radius: 6px;
+      background: #176b50;
+      color: white;
+      cursor: pointer;
+    }
+    button.secondary { background: #555; }
+    button.danger { background: #b83232; }
+    .person {
+      border-bottom: 1px solid #eee;
+      padding: 12px 0;
+    }
+    .muted { color: #666; font-size: 14px; }
+    #message { margin: 12px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Humanity Link Friends</h1>
+  <p>Connect with people around the world.</p>
+
+  <p id="message"></p>
+
+  <section>
+    <h2>Find Members</h2>
+    <input id="searchInput" placeholder="Enter username or name">
+    <button id="searchButton">Search</button>
+    <div id="searchResults"></div>
+  </section>
+
+  <section>
+    <h2>Incoming Requests</h2>
+    <div id="incoming"></div>
+  </section>
+
+  <section>
+    <h2>Outgoing Requests</h2>
+    <div id="outgoing"></div>
+  </section>
+
+  <button class="secondary" id="refreshButton">Refresh Requests</button>
+  <button class="secondary" id="dashboardButton">Dashboard</button>
+</main>
+
+<script type="module">
+import { createClient } from
+"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// Replace these two placeholders with the same values
+// already used in your search.html.
+const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+
+const humanityLinkClient = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const message = document.getElementById("message");
+const searchInput = document.getElementById("searchInput");
+const searchResults = document.getElementById("searchResults");
+const incoming = document.getElementById("incoming");
+const outgoing = document.getElementById("outgoing");
+
+let currentUser = null;
+
+function showMessage(text) {
+  message.textContent = text;
+}
+
+function addText(parent, text, className = "") {
+  const element = document.createElement("div");
+  element.textContent = text;
+  if (className) element.className = className;
+  parent.appendChild(element);
+  return element;
+}
+
+async function getProfile(userId) {
+  const { data, error } = await humanityLinkClient.rpc(
+    "get_public_profile",
+    { p_user_id: userId }
+  );
+
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+async function loadRequests() {
+  incoming.replaceChildren();
+  outgoing.replaceChildren();
+
+  const { data, error } = await humanityLinkClient
+    .from("friend_requests")
+    .select("*")
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  const received = data.filter(
+    request => request.receiver_id === currentUser.id
+  );
+
+  const sent = data.filter(
+    request => request.sender_id === currentUser.id
+  );
+
+  if (!received.length) addText(incoming, "No incoming requests.");
+
+  for (const request of received) {
+    try {
+      const person = await getProfile(request.sender_id);
+      const item = document.createElement("div");
+      item.className = "person";
+
+      addText(item, person?.display_name || "Humanity Link member");
+      addText(item, "@" + (person?.username || "unknown"), "muted");
+
+      const accept = document.createElement("button");
+      accept.textContent = "Accept";
+      accept.onclick = () => respond(request.id, "accepted");
+
+      const decline = document.createElement("button");
+      decline.textContent = "Decline";
+      decline.className = "danger";
+      decline.onclick = () => respond(request.id, "declined");
+
+      item.append(accept, decline);
+      incoming.appendChild(item);
+    } catch {
+      addText(incoming, "A member sent you a request.");
+    }
+  }
+
+  if (!sent.length) addText(outgoing, "No outgoing requests.");
+
+  for (const request of sent) {
+    try {
+      const person = await getProfile(request.receiver_id);
+      const item = document.createElement("div");
+      item.className = "person";
+
+      addText(item, person?.display_name || "Humanity Link member");
+      addText(item, "@" + (person?.username || "unknown"), "muted");
+
+      const cancel = document.createElement("button");
+      cancel.textContent = "Cancel request";
+      cancel.className = "danger";
+      cancel.onclick = () => respond(request.id, "cancelled");
+
+      item.appendChild(cancel);
+      outgoing.appendChild(item);
+    } catch {
+      addText(outgoing, "You sent a friend request.");
+    }
+  }
+}
+
+async function respond(requestId, status) {
+  showMessage("Updating request...");
+
+  const { error } = await humanityLinkClient
+    .from("friend_requests")
+    .update({ status })
+    .eq("id", requestId);
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  showMessage("Request updated successfully.");
+  await loadRequests();
+}
+
+async function searchMembers() {
+  const query = searchInput.value.trim();
+  searchResults.replaceChildren();
+
+  if (query.length < 3) {
+    showMessage("Enter at least 3 characters.");
+    return;
+  }
+
+  showMessage("Searching...");
+
+  const { data, error } = await humanityLinkClient.rpc(
+    "search_public_profiles",
+    { p_query: query }
+  );
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  const members = (data || []).filter(
+    person => person.user_id !== currentUser.id
+  );
+
+  if (!members.length) {
+    addText(searchResults, "No members found.");
+    showMessage("");
+    return;
+  }
+
+  for (const person of members) {
+    const item = document.createElement("div");
+    item.className = "person";
+
+    addText(item, person.display_name || "Humanity Link member");
+    addText(item, "@" + person.username, "muted");
+
+    const button = document.createElement("button");
+    button.textContent = "Send Friend Request";
+
+    button.onclick = async () => {
+      button.disabled = true;
+      showMessage("Sending request...");
+
+      const { error: insertError } = await humanityLinkClient
+        .from("friend_requests")
+        .insert({
+          sender_id: currentUser.id,
+          receiver_id: person.user_id,
+          status: "pending"
+        });
+
+      if (insertError) {
+        showMessage(
+          insertError.code === "23505"
+            ? "A pending request already exists between you."
+            : insertError.message
+        );
+        button.disabled = false;
+        return;
+      }
+
+      showMessage("Friend request sent!");
+      button.textContent = "Request Sent";
+      await loadRequests();
+    };
+
+    item.appendChild(button);
+    searchResults.appendChild(item);
+  }
+
+  showMessage("");
+}
+
+async function startPage() {
+  const { data, error } = await humanityLinkClient.auth.getUser();
+
+  if (error || !data.user) {
+    showMessage("Please log in first.");
+    return;
+  }
+
+  currentUser = data.user;
+  await loadRequests();
+}
+
+document.getElementById("searchButton").onclick = searchMembers;
+document.getElementById("refreshButton").onclick = loadRequests;
+
+document.getElementById("dashboardButton").onclick = () => {
+  window.location.href = "dashboard.html";
+};
+
+startPage();
+</script>
+</body>
+</html>
