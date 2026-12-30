@@ -131,6 +131,18 @@ async function loadPublicProfile() {
   username.textContent = "@" + person.username;
   bio.textContent = person.bio || "";
 
+if (person.avatar_url) {
+  const { data: photoData, error: photoError } =
+    await humanityLinkClient.storage
+      .from("profile-photos")
+      .createSignedUrl(person.avatar_url, 3600);
+
+  if (!photoError && photoData) {
+    avatarImage.src = photoData.signedUrl;
+    avatarImage.style.display = "block";
+  }
+}
+
   message.textContent = "";
   profile.hidden = false;
 }
