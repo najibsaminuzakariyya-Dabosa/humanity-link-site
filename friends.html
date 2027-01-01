@@ -202,7 +202,50 @@ async function loadRequests() {
     }
   }
 }
+async function loadFriends() {
+  const friendsList = document.getElementById("friendsList");
+  friendsList.replaceChildren();
 
+  const { data, error } = await humanityLinkClient
+    .from("friend_requests")
+    .select("*")
+    .eq("status", "accepted");
+
+  if (error) {
+    addText(friendsList, error.message);
+    return;
+  }
+
+  const friendIds = data
+    .filter(request =>
+      request.sender_id === currentUser.id ||
+      request.receiver_id === currentUser.id
+    )
+    .map(request =>
+      request.sender_id === currentUser.id
+        ? request.receiver_id
+        : request.sender_id
+    );
+
+  if (!friendIds.length) {
+    addText(friendsList, "You have no friends yet.");
+    return;
+  }
+
+  for (const friendId of friendIds) {
+    const person = await getProfile(friendId);
+
+    if (person) {
+      const item = document.createElement("div");
+      item.className = "person";
+
+      addText(item, person.display_name || "Humanity Link member");
+      addText(item, "@" + (person.username || ""), "muted");
+
+      friendsList.appendChild(item);
+    }
+  }
+}
 async function respond(requestId, status) {
   showMessage("Updating request...");
 
