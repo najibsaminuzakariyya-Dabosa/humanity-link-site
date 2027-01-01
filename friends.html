@@ -202,6 +202,7 @@ async function loadRequests() {
     }
   }
 }
+
 async function loadFriends() {
   const friendsList = document.getElementById("friendsList");
   friendsList.replaceChildren();
@@ -233,19 +234,64 @@ async function loadFriends() {
   }
 
   for (const friendId of friendIds) {
-    const person = await getProfile(friendId);
+    try {
+      const person = await getProfile(friendId);
+      if (!person) continue;
 
-    if (person) {
-      const item = document.createElement("div");
-      item.className = "person";
+      const link = document.createElement("a");
+      link.href = "view-profile.html?id=" +
+        encodeURIComponent(friendId);
 
-      addText(item, person.display_name || "Humanity Link member");
-      addText(item, "@" + (person.username || ""), "muted");
+      link.style.display = "flex";
+      link.style.alignItems = "center";
+      link.style.gap = "12px";
+      link.style.padding = "12px";
+      link.style.marginBottom = "10px";
+      link.style.border = "1px solid #eee";
+      link.style.borderRadius = "10px";
+      link.style.textDecoration = "none";
+      link.style.color = "inherit";
 
-      friendsList.appendChild(item);
+      const photo = document.createElement("img");
+      photo.alt = "Profile picture";
+      photo.style.width = "55px";
+      photo.style.height = "55px";
+      photo.style.borderRadius = "50%";
+      photo.style.objectFit = "cover";
+      photo.style.background = "#eee";
+
+      if (person.avatar_url) {
+        const { data: photoData } =
+          await humanityLinkClient.storage
+            .from("profile-photos")
+            .createSignedUrl(person.avatar_url, 3600);
+
+        if (photoData?.signedUrl) {
+          photo.src = photoData.signedUrl;
+        }
+      }
+
+      const details = document.createElement("div");
+
+      const name = document.createElement("strong");
+      name.textContent =
+        person.display_name || "Humanity Link member";
+
+      const username = document.createElement("div");
+      username.textContent = "@" + (person.username || "");
+      username.style.color = "#666";
+      username.style.fontSize = "14px";
+
+      details.append(name, username);
+      link.append(photo, details);
+      friendsList.appendChild(link);
+
+    } catch (error) {
+      console.error("Could not load friend:", error);
     }
   }
 }
+
 async function respond(requestId, status) {
   showMessage("Updating request...");
 
