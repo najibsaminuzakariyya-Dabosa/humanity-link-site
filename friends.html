@@ -217,7 +217,8 @@ async function loadFriends() {
     return;
   }
 
-  const friendIds = data
+  const friendIds = [...new Set(
+  data
     .filter(request =>
       request.sender_id === currentUser.id ||
       request.receiver_id === currentUser.id
@@ -226,7 +227,8 @@ async function loadFriends() {
       request.sender_id === currentUser.id
         ? request.receiver_id
         : request.sender_id
-    );
+    )
+)];
 
   if (!friendIds.length) {
     addText(friendsList, "You have no friends yet.");
