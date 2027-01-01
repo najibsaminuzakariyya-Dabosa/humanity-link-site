@@ -348,6 +348,7 @@ async function startPage() {
 
   currentUser = data.user;
   await loadRequests();
+  await loadFriends();
 }
 
 document.getElementById("searchButton").onclick = searchMembers;
