@@ -261,6 +261,7 @@ async function respond(requestId, status) {
 
   showMessage("Request updated successfully.");
   await loadRequests();
+  await loadFriends();
 }
 
 async function searchMembers() {
