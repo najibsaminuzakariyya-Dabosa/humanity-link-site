@@ -6,6 +6,33 @@
   <title>Messages | Humanity Link</title>
 
   <style>
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 14px;
+}
+
+.chat-header img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e3f2eb;
+}
+
+.chat-header h3 {
+  margin: 0;
+  color: #176b50;
+}
+
+.chat-header p {
+  margin: 5px 0 0;
+  color: #777;
+  font-size: 13px;
+}
     body {
       font-family: Arial, sans-serif;
       background: #f4f6f8;
@@ -125,10 +152,21 @@
   </section>
 
   <section>
-    <h3 id="chatTitle">Open a conversation</h3>
+  <div class="chat-header">
+    <img
+      id="receiverAvatar"
+      src="default-avatar.png"
+      alt="Profile photo"
+    >
 
-    <div id="chatBox">
-      Select a member or an existing conversation.
+    <div>
+      <h3 id="chatTitle">Open a conversation</h3>
+      <p id="chatUsername">Humanity Link member</p>
+    </div>
+  </div>
+
+  <div id="chatBox">
+    Select a member or an existing conversation.
     </div>
 
     <form id="sendForm">
