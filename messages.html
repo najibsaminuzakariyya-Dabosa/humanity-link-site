@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messages | Humanity Link</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 16px;
+      color: #222;
+    }
+
+    main {
+      max-width: 700px;
+      margin: auto;
+    }
+
+    h1 { color: #176b50; }
+
+    section {
+      background: white;
+      padding: 16px;
+      margin: 14px 0;
+      border-radius: 10px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin: 8px 0;
+      font: inherit;
+    }
+
+    button {
+      padding: 10px 14px;
+      margin: 5px 5px 5px 0;
+      border: 0;
+      border-radius: 6px;
+      background: #176b50;
+      color: white;
+      cursor: pointer;
+    }
+
+    button.secondary { background: #555; }
+
+    .person {
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .muted {
+      color: #666;
+      font-size: 13px;
+    }
+
+    #chatBox {
+      min-height: 180px;
+      max-height: 400px;
+      overflow-y: auto;
+      background: #f8faf9;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .bubble {
+      background: #e3f2eb;
+      padding: 10px;
+      border-radius: 10px;
+      margin: 8px 0;
+      max-width: 85%;
+      overflow-wrap: anywhere;
+    }
+
+    .mine {
+      background: #dce8ff;
+      margin-left: auto;
+    }
+
+    #message {
+      color: #176b50;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <h1>Humanity Link Messages</h1>
+  <p>Connect and communicate with people around the world.</p>
+
+  <p id="message"></p>
+
+  <section>
+    <button class="secondary" id="dashboardButton">
+      Dashboard
+    </button>
+    <button class="secondary" id="refreshButton">
+      Refresh conversations
+    </button>
+  </section>
+
+  <section>
+    <h3>Find a member</h3>
+    <input
+      id="searchInput"
+      type="text"
+      placeholder="Enter username or name"
+    >
+    <button id="searchButton">Search</button>
+    <div id="searchResults"></div>
+  </section>
+
+  <section>
+    <h3>My conversations</h3>
+    <div id="conversationList">
+      Loading conversations...
+    </div>
+  </section>
+
+  <section>
+    <h3 id="chatTitle">Open a conversation</h3>
+
+    <div id="chatBox">
+      Select a member or an existing conversation.
+    </div>
+
+    <form id="sendForm">
+      <textarea
+        id="messageInput"
+        maxlength="5000"
+        placeholder="Write your message..."
+        rows="3"
+      ></textarea>
+
+      <button type="submit" id="sendButton">
+        Send message
+      </button>
+
+      <button type="button" class="secondary" id="refreshChatButton">
+        Refresh messages
+      </button>
+    </form>
+  </section>
+</main>
+
+<script type="module">
+import { createClient } from
+"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// Use the same private project settings as friends.html.
+const SUPABASE_URL = "https://nnxmsaskdphcjhstdpco.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SM_7vMhK2ccGp4IqUQH1Zg_N11Rm2eI";
+
+const humanityLinkClient = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const message = document.getElementById("message");
+const searchInput = document.getElementById("searchInput");
+const searchResults = document.getElementById("searchResults");
+const conversationList = document.getElementById("conversationList");
+const chatBox = document.getElementById("chatBox");
+const chatTitle = document.getElementById("chatTitle");
+const messageInput = document.getElementById("messageInput");
+
+let currentUser = null;
+let currentConversationId = null;
+
+function showMessage(text) {
+  message.textContent = text;
+}
+
+function addText(parent, text, className = "") {
+  const element = document.createElement("div");
+  element.textContent = text;
+  if (className) element.className = className;
+  parent.appendChild(element);
+  return element;
+}
+
+async function getProfile(userId) {
+  const { data, error } = await humanityLinkClient.rpc(
+    "get_public_profile",
+    { p_user_id: userId }
+  );
+
+  if (error) throw error;
+
+  return Array.isArray(data) ? data[0] : data;
+}
+
+async function loadConversations() {
+  conversationList.replaceChildren();
+  addText(conversationList, "Loading...");
+
+  const { data: memberships, error } =
+    await humanityLinkClient
+      .from("conversation_members")
+      .select("conversation_id")
+      .eq("user_id", currentUser.id);
+
+  conversationList.replaceChildren();
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  if (!memberships.length) {
+    addText(conversationList, "You have no conversations yet.");
+    return;
+  }
+
+  const conversations = [];
+
+  for (const membership of memberships) {
+    const { data: conversation, error: conversationError } =
+      await humanityLinkClient
+        .from("conversations")
+        .select("id, updated_at")
+        .eq("id", membership.conversation_id)
+        .maybeSingle();
+
+    if (conversationError) {
+      showMessage(conversationError.message);
+      continue;
+    }
+
+    if (!conversation) continue;
+
+    const { data: members, error: memberError } =
+      await humanityLinkClient
+        .from("conversation_members")
+        .select("user_id")
+        .eq("conversation_id", conversation.id)
+        .neq("user_id", currentUser.id);
+
+    if (memberError) {
+      showMessage(memberError.message);
+      continue;
+    }
+
+    const otherId = members?.[0]?.user_id;
+    if (!otherId) continue;
+
+    conversations.push({
+      ...conversation,
+      otherId
+    });
+  }
+
+  conversations.sort(
+    (a, b) =>
+      new Date(b.updated_at) - new Date(a.updated_at)
+  );
+
+  for (const conversation of conversations) {
+    try {
+      const person = await getProfile(conversation.otherId);
+
+      const item = document.createElement("div");
+      item.className = "person";
+
+      addText(
+        item,
+        person?.display_name || "Humanity Link member"
+      );
+
+      addText(
+        item,
+        "@" + (person?.username || "unknown"),
+        "muted"
+      );
+
+      const openButton = document.createElement("button");
+      openButton.textContent = "Open chat";
+
+      openButton.onclick = () =>
+        openConversation(
+          conversation.id,
+          conversation.otherId
+        );
+
+      item.appendChild(openButton);
+      conversationList.appendChild(item);
+
+    } catch {
+      addText(conversationList, "A conversation is available.");
+    }
+  }
+}
+
+async function searchMembers() {
+  searchResults.replaceChildren();
+  showMessage("");
+
+  const query = searchInput.value.trim();
+
+  if (query.length < 3) {
+    showMessage("Enter at least 3 characters.");
+    return;
+  }
+
+  const { data, error } = await humanityLinkClient.rpc(
+    "search_public_profiles",
+    { p_query: query }
+  );
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  const people = (data || []).filter(
+    person => person.user_id !== currentUser.id
+  );
+
+  if (!people.length) {
+    addText(searchResults, "No members found.");
+    return;
+  }
+
+  for (const person of people) {
+    const item = document.createElement("div");
+    item.className = "person";
+
+    addText(
+      item,
+      person.display_name || "Humanity Link member"
+    );
+
+    addText(
+      item,
+      "@" + person.username,
+      "muted"
+    );
+
+    const button = document.createElement("button");
+    button.textContent = "Message";
+
+    button.onclick = () =>
+      startConversation(person.user_id);
+
+    item.appendChild(button);
+    searchResults.appendChild(item);
+  }
+}
+
+async function startConversation(otherUserId) {
+  showMessage("Opening conversation...");
+
+  const { data, error } = await humanityLinkClient.rpc(
+    "get_or_create_direct_conversation",
+    { p_other_user_id: otherUserId }
+  );
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  await loadConversations();
+
+  await openConversation(data, otherUserId);
+  showMessage("");
+}
+
+async function openConversation(conversationId, otherUserId) {
+  currentConversationId = conversationId;
+
+  try {
+    const person = await getProfile(otherUserId);
+
+    chatTitle.textContent =
+      "Chat with " +
+      (person?.display_name || "Humanity Link member");
+
+    await loadMessages();
+
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+async function loadMessages() {
+  if (!currentConversationId) return;
+
+  const { data, error } = await humanityLinkClient
+    .from("messages")
+    .select("id, sender_id, content, created_at, edited_at")
+    .eq("conversation_id", currentConversationId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  chatBox.replaceChildren();
+
+  if (!data.length) {
+    addText(chatBox, "No messages yet. Say hello!");
+    return;
+  }
+
+  for (const msg of data) {
+    const bubble = document.createElement("div");
+
+    bubble.className = "bubble";
+
+    if (msg.sender_id === currentUser.id) {
+      bubble.classList.add("mine");
+    }
+
+    addText(bubble, msg.content);
+
+    const time = document.createElement("div");
+    time.className = "muted";
+
+    time.textContent =
+      new Date(msg.created_at).toLocaleString();
+
+    if (msg.edited_at) {
+      time.textContent += " · Edited";
+    }
+
+    bubble.appendChild(time);
+    chatBox.appendChild(bubble);
+  }
+
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+async function sendMessage(event) {
+  event.preventDefault();
+
+  const content = messageInput.value.trim();
+
+  if (!currentConversationId) {
+    showMessage("Please open a conversation first.");
+    return;
+  }
+
+  if (!content) {
+    showMessage("Write a message first.");
+    return;
+  }
+
+  const { error } = await humanityLinkClient
+    .from("messages")
+    .insert({
+      conversation_id: currentConversationId,
+      sender_id: currentUser.id,
+      content: content,
+      message_type: "text"
+    });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  messageInput.value = "";
+  showMessage("Message sent.");
+
+  await loadMessages();
+  await loadConversations();
+}
+
+async function startPage() {
+  const { data, error } =
+    await humanityLinkClient.auth.getUser();
+
+  if (error || !data.user) {
+    showMessage("Please log in first.");
+
+    const login = document.createElement("a");
+    login.href = "login.html";
+    login.textContent = " Go to login";
+    message.appendChild(login);
+    return;
+  }
+
+  currentUser = data.user;
+
+  await loadConversations();
+}
+
+document.getElementById("searchButton").onclick =
+  searchMembers;
+
+document.getElementById("refreshButton").onclick =
+  loadConversations;
+
+document.getElementById("refreshChatButton").onclick =
+  loadMessages;
+
+document.getElementById("sendForm").onsubmit =
+  sendMessage;
+
+document.getElementById("dashboardButton").onclick = () => {
+  window.location.href = "dashboard.html";
+};
+
+startPage();
+</script>
+
+</body>
+</html>
