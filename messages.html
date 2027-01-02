@@ -420,8 +420,27 @@ async function openConversation(conversationId, otherUserId) {
     const person = await getProfile(otherUserId);
 
     chatTitle.textContent =
-      "Chat with " +
-      (person?.display_name || "Humanity Link member");
+      person?.display_name || "Humanity Link member";
+
+    chatUsername.textContent =
+      person?.username ? "@" + person.username : "Humanity Link member";
+
+    // Hide the previous member's photo first
+    receiverAvatar.removeAttribute("src");
+    receiverAvatar.style.display = "none";
+
+    // Load the receiver's profile photo
+    if (person?.avatar_url) {
+      const { data: photoData, error: photoError } =
+        await humanityLinkClient.storage
+          .from("profile-photos")
+          .createSignedUrl(person.avatar_url, 3600);
+
+      if (!photoError && photoData?.signedUrl) {
+        receiverAvatar.src = photoData.signedUrl;
+        receiverAvatar.style.display = "block";
+      }
+    }
 
     await loadMessages();
 
